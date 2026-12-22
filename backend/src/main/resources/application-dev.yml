@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/expense_saas
+    username: expense_saas
+    password: expense_saas
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.yourapp.expenseinvoice: DEBUG

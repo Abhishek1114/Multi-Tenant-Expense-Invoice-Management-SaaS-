@@ -1,0 +1,10 @@
+# Datasource is injected at runtime by Testcontainers (see AbstractIntegrationTest).
+management:
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    com.yourapp.expenseinvoice: INFO
+    org.testcontainers: WARN
