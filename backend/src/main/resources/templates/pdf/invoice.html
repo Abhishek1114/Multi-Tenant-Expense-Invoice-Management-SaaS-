@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <style>
+    @page { size: A4; margin: 18mm; }
+    body { font-family: sans-serif; font-size: 11px; color: #222; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+    th, td { padding: 5px; border-bottom: 1px solid #ccc; text-align: left; vertical-align: top; }
+    .n { text-align: right; }
+    .mark { font-size: 22px; font-weight: bold; color: #b00; }
+    img { max-height: 60px; max-width: 200px; }
+  </style>
+</head>
+<body>
+  <img th:if="${brand.logoDataUri != null}" th:src="${brand.logoDataUri}" alt="logo"/>
+  <h2 th:text="${brand.name}">Company</h2>
+  <div th:if="${brand.address != null}" th:text="${brand.address}">Address</div>
+
+  <h1 th:text="'Invoice ' + ${invoice.number}">Invoice</h1>
+  <div class="mark" th:if="${invoice.status.name() == 'DRAFT' or invoice.status.name() == 'VOID'}"
+       th:text="${invoice.status.name()}">DRAFT</div>
+  <div th:text="'Issue date: ' + ${invoice.issueDate}">Issue date</div>
+  <div th:text="'Due date: ' + ${invoice.dueDate}">Due date</div>
+
+  <h3>Bill to</h3>
+  <div th:text="${customer.name}">Customer</div>
+  <div th:if="${customer.billingAddress != null}" th:text="${customer.billingAddress}">Address</div>
+  <div th:if="${customer.taxId != null}" th:text="'Tax ID: ' + ${customer.taxId}">Tax ID</div>
+
+  <table>
+    <tr><th>Description</th><th class="n">Qty</th><th class="n">Unit price</th><th class="n">Tax</th><th class="n">Amount</th></tr>
+    <tr th:each="l : ${lines}">
+      <td th:text="${l.description}">Item</td>
+      <td class="n" th:text="${l.quantity}">1</td>
+      <td class="n" th:text="${l.unitPrice}">0.00</td>
+      <td class="n" th:text="${l.taxRate}">0%</td>
+      <td class="n" th:text="${l.total}">0.00</td>
+    </tr>
+  </table>
+
+  <table>
+    <tr><td>Subtotal</td><td class="n" th:text="${invoice.currency + ' ' + subtotal}">0.00</td></tr>
+    <tr><td>Tax</td><td class="n" th:text="${invoice.currency + ' ' + tax}">0.00</td></tr>
+    <tr><th>Total</th><th class="n" th:text="${invoice.currency + ' ' + total}">0.00</th></tr>
+    <tr><td>Paid</td><td class="n" th:text="${invoice.currency + ' ' + paid}">0.00</td></tr>
+    <tr><th>Balance due</th><th class="n" th:text="${invoice.currency + ' ' + balance}">0.00</th></tr>
+  </table>
+
+  <p th:if="${invoice.notes != null}" th:text="${invoice.notes}">Notes</p>
+</body>
+</html>

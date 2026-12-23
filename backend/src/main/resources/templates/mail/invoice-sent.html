@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body style="font-family: sans-serif; color: #222;">
+  <p>Hello <span th:text="${customerName}">customer</span>,</p>
+  <p>Invoice <b th:text="${number}">INV</b> is attached. Amount due: <b th:text="${amount}">0</b>, by <span th:text="${dueDate}">date</span>.</p>
+  <p>Regards,<br/><span th:text="${company}">Company</span></p>
+</body>
+</html>

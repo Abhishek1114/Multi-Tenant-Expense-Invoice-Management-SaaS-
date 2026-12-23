@@ -16,10 +16,16 @@ services:
       timeout: 3s
       retries: 10
 
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    container_name: expense-saas-mailhog
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # web inbox
+
   # Added in later phases:
-  # redis:     (Phase 5 caching / Phase 7 rate limiting)
-  # mailhog:   (Phase 6 email)
-  # minio:     (Phase 4 receipts)
+  # redis:     (Phase 7 rate limiting)
+  # minio:     (optional receipt storage)
 
 volumes:
   postgres-data:

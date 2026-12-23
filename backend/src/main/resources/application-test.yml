@@ -1,4 +1,16 @@
-# Datasource is injected at runtime by Testcontainers (see AbstractIntegrationTest).
+# Test overrides only; everything else comes from application.yml.
+# The datasource is injected by Testcontainers (see AbstractIntegrationTest).
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/test-migration
+
+app:
+  # Tests call the job services directly, so nothing runs in the background.
+  jobs:
+    enabled: false
+  mail:
+    immediate: false
+
 management:
   endpoint:
     health:

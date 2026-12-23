@@ -1,5 +1,6 @@
 package com.yourapp.expenseinvoice.expense;
 
+import com.yourapp.expenseinvoice.notification.EmailOutboxService;
 import com.yourapp.expenseinvoice.common.exception.BusinessRuleException;
 import com.yourapp.expenseinvoice.common.exception.ResourceNotFoundException;
 import com.yourapp.expenseinvoice.common.util.Money;
@@ -40,6 +41,7 @@ public class ExpenseService {
     private final ReceiptService receipts;
     private final ExpenseProperties props;
     private final ExpenseMapper mapper;
+    private final EmailOutboxService emails;
 
     // ---------- drafting ----------
 
@@ -146,6 +148,9 @@ public class ExpenseService {
         ExpenseAction action = !approve ? ExpenseAction.REJECT : e.isDecided() ? ExpenseAction.APPROVE : ExpenseAction.APPROVE_STAGE;
         String note = action == ExpenseAction.APPROVE_STAGE ? stage + " approved" + (comment == null ? "" : ": " + comment) : comment;
         log(e, action, from, actor, note);
+        if (e.isDecided()) {
+            emails.expenseDecided(e);
+        }
         return flushAndMap(e);
     }
 

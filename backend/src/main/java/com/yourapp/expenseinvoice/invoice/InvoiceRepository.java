@@ -21,6 +21,10 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID>, JpaSpec
 
     boolean existsByCustomer_Id(UUID customerId);
 
+    @EntityGraph(attributePaths = "customer")
+    java.util.List<Invoice> findByStatusInAndDueDateBetween(
+            java.util.Collection<InvoiceStatus> statuses, java.time.LocalDate from, java.time.LocalDate to);
+
     @Override
     @EntityGraph(attributePaths = "customer")
     Page<Invoice> findAll(org.springframework.data.jpa.domain.Specification<Invoice> spec, Pageable pageable);

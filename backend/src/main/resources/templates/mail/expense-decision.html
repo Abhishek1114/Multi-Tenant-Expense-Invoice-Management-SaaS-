@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body style="font-family: sans-serif; color: #222;">
+  <p>Hello,</p>
+  <p>Your expense of <b th:text="${amount}">0</b> dated <span th:text="${date}">date</span> was <b th:text="${decision}">approved</b>.</p><p th:if="${!#strings.isEmpty(comment)}" th:text="${comment}">Comment</p>
+  <p>Regards,<br/><span th:text="${company}">Company</span></p>
+</body>
+</html>

@@ -1,5 +1,7 @@
 package com.yourapp.expenseinvoice.invoice;
 
+import com.yourapp.expenseinvoice.notification.EmailOutboxService;
+import com.yourapp.expenseinvoice.reporting.ReportingProperties;
 import com.yourapp.expenseinvoice.common.exception.BusinessRuleException;
 import com.yourapp.expenseinvoice.common.exception.ResourceNotFoundException;
 import com.yourapp.expenseinvoice.common.util.Money;
@@ -35,6 +37,8 @@ public class InvoiceService {
     private final CustomerRepository customers;
     private final TenantSequenceService sequences;
     private final InvoiceMapper mapper;
+    private final EmailOutboxService emails;
+    private final ReportingProperties zone;
 
     @Transactional
     public InvoiceResponse create(InvoiceRequest r) {
@@ -68,7 +72,7 @@ public class InvoiceService {
 
     @Transactional(readOnly = true)
     public PagedModel<InvoiceSummaryResponse> list(InvoiceStatus status, UUID customerId, Boolean overdue, Pageable pageable) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(zone.zone());
         Specification<Invoice> spec = Specification.where(InvoiceSpecifications.withStatus(status))
                 .and(InvoiceSpecifications.forCustomer(customerId))
                 .and(InvoiceSpecifications.overdue(overdue, today));
@@ -79,6 +83,7 @@ public class InvoiceService {
     public InvoiceResponse send(UUID id) {
         Invoice invoice = invoices.findByIdForUpdate(id).orElseThrow(() -> notFound(id));
         invoice.send();
+        emails.invoiceSent(invoice);
         return reload(invoice);
     }
 
@@ -97,6 +102,7 @@ public class InvoiceService {
         Payment payment = payments.save(new Payment(invoice, Money.round(r.amount()), r.method(),
                 r.paidAt() == null ? Instant.now() : r.paidAt(), r.reference()));
         invoices.flush();
+        emails.paymentReceived(payment);
         return mapper.toResponse(payment);
     }
 
@@ -130,7 +136,7 @@ public class InvoiceService {
     }
 
     private InvoiceResponse toResponse(Invoice invoice) {
-        return mapper.toResponse(invoice, LocalDate.now());
+        return mapper.toResponse(invoice, LocalDate.now(zone.zone()));
     }
 
     private static ResourceNotFoundException notFound(UUID id) {
