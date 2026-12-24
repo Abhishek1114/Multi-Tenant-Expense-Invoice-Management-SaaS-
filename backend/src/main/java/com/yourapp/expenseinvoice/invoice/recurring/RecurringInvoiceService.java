@@ -1,5 +1,6 @@
 package com.yourapp.expenseinvoice.invoice.recurring;
 
+import com.yourapp.expenseinvoice.billing.QuotaExceededException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -91,6 +92,10 @@ public class RecurringInvoiceService {
                 for (int i = 0; i < MAX_CATCH_UP && generateOne(id, today); i++) {
                     // next missed period
                 }
+            } catch (QuotaExceededException e) {
+                // Schedules stay where they are and catch up after an upgrade or next month.
+                log.warn("Recurring invoices paused for this run: {}", e.getMessage());
+                return;
             } catch (RuntimeException e) {
                 log.error("Recurring invoice {} failed", id, e);
             }

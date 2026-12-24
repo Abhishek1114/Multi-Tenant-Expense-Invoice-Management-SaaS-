@@ -12,7 +12,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Quota enforcement (Phase 7) will read maxUsers/maxInvoicesPerMonth/maxStorageMb from here. */
+/** Limits are enforced by QuotaService. */
 @Getter
 @Setter
 @Entity
@@ -34,4 +34,7 @@ public class Plan extends BaseEntity {
 
     @Column(nullable = false, precision = 19, scale = 4)
     private BigDecimal price;
+
+    @Column(nullable = false, length = 3)
+    private String currency = "USD";
 }

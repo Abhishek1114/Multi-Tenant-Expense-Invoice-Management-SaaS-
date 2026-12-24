@@ -1,5 +1,6 @@
 package com.yourapp.expenseinvoice.invoice;
 
+import com.yourapp.expenseinvoice.billing.QuotaService;
 import com.yourapp.expenseinvoice.notification.EmailOutboxService;
 import com.yourapp.expenseinvoice.reporting.ReportingProperties;
 import com.yourapp.expenseinvoice.common.exception.BusinessRuleException;
@@ -39,10 +40,12 @@ public class InvoiceService {
     private final InvoiceMapper mapper;
     private final EmailOutboxService emails;
     private final ReportingProperties zone;
+    private final QuotaService quota;
 
     @Transactional
     public InvoiceResponse create(InvoiceRequest r) {
         Customer customer = findCustomer(r.customerId());
+        quota.checkNewInvoice(); // before the number, so a refused invoice never takes one
         // Allocate the number LAST: the sequence row lock is held until commit, so keep the work before it small.
         String number = formatNumber(sequences.next(INVOICE_SEQUENCE));
         Invoice invoice = new Invoice(customer, number, r.issueDate(), r.dueDate(),

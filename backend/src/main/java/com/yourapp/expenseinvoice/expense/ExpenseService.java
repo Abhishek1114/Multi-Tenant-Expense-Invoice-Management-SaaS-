@@ -1,5 +1,6 @@
 package com.yourapp.expenseinvoice.expense;
 
+import com.yourapp.expenseinvoice.billing.QuotaService;
 import com.yourapp.expenseinvoice.notification.EmailOutboxService;
 import com.yourapp.expenseinvoice.common.exception.BusinessRuleException;
 import com.yourapp.expenseinvoice.common.exception.ResourceNotFoundException;
@@ -42,6 +43,7 @@ public class ExpenseService {
     private final ExpenseProperties props;
     private final ExpenseMapper mapper;
     private final EmailOutboxService emails;
+    private final QuotaService quota;
 
     // ---------- drafting ----------
 
@@ -174,6 +176,10 @@ public class ExpenseService {
             throw new com.yourapp.expenseinvoice.common.exception.ConflictException("Receipts can only be attached to a DRAFT expense");
         }
         String oldKey = e.getReceiptKey();
+        // Before the file is written to disk. An empty or missing file is rejected by store().
+        if (file != null) {
+            quota.checkStorage(file.getSize(), e.getReceiptSize() == null ? 0 : e.getReceiptSize());
+        }
         ReceiptService.Stored s = receipts.store(e.getId(), file);
         e.attachReceipt(s.key(), s.filename(), s.contentType(), s.size());
         log(e, ExpenseAction.RECEIPT_ATTACHED, ExpenseStatus.DRAFT, actor, s.filename());

@@ -1,5 +1,6 @@
 package com.yourapp.expenseinvoice.user;
 
+import com.yourapp.expenseinvoice.billing.QuotaService;
 import java.util.List;
 import java.util.UUID;
 
@@ -20,6 +21,7 @@ public class UserService {
     private final AppUserRepository appUserRepository;
     private final PasswordEncoder passwordEncoder;
     private final CurrentUserProvider currentUser;
+    private final QuotaService quota;
 
     public List<UserResponse> listUsers() {
     	return appUserRepository.findAll().stream().map(this::toResponse).toList();
@@ -37,6 +39,7 @@ public class UserService {
         user.setPasswordHash(passwordEncoder.encode(req.password()));
         user.setRole(req.role());
         user.setEnabled(true);
+        quota.checkNewUser(); // after hashing, so the lock is held only briefly
         return toResponse(appUserRepository.save(user));
     }
 
@@ -48,6 +51,9 @@ public class UserService {
             user.setRole(req.role());
         }
         if (req.enabled() != null) {
+            if (req.enabled() && !user.isEnabled()) {
+                quota.checkNewUser();
+            }
             user.setEnabled(req.enabled());
         }
         return toResponse(appUserRepository.save(user));

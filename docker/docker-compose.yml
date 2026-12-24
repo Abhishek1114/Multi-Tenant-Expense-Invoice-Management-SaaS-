@@ -23,8 +23,18 @@ services:
       - "1025:1025"   # SMTP
       - "8025:8025"   # web inbox
 
+  redis:
+    image: redis:7-alpine
+    container_name: expense-saas-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   # Added in later phases:
-  # redis:     (Phase 7 rate limiting)
   # minio:     (optional receipt storage)
 
 volumes:

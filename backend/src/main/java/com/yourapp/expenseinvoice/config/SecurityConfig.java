@@ -1,5 +1,10 @@
 package com.yourapp.expenseinvoice.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yourapp.expenseinvoice.ratelimit.RateLimiter;
+import com.yourapp.expenseinvoice.tenant.TenantGuardFilter;
+import com.yourapp.expenseinvoice.tenant.TenantRepository;
+
 import com.yourapp.expenseinvoice.auth.JwtAuthenticationFilter;
 import com.yourapp.expenseinvoice.auth.JwtService;
 import com.yourapp.expenseinvoice.tenant.TenantContextFilter;
@@ -23,8 +28,16 @@ public class SecurityConfig {
 
     private final JwtService jwtService;
 
-    public SecurityConfig(JwtService jwtService) {
+    private final TenantRepository tenants;
+    private final RateLimiter rateLimiter;
+    private final ObjectMapper objectMapper;
+
+    public SecurityConfig(JwtService jwtService, TenantRepository tenants, RateLimiter rateLimiter,
+                          ObjectMapper objectMapper) {
         this.jwtService = jwtService;
+        this.tenants = tenants;
+        this.rateLimiter = rateLimiter;
+        this.objectMapper = objectMapper;
     }
 
     @Bean
@@ -44,9 +57,11 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/auth/**").permitAll()
+                .requestMatchers("/platform/**").permitAll()   // guarded by X-Platform-Key
                 .anyRequest().authenticated())
             .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class)
-            .addFilterAfter(new TenantContextFilter(), JwtAuthenticationFilter.class);;
+            .addFilterAfter(new TenantContextFilter(), JwtAuthenticationFilter.class)
+            .addFilterAfter(new TenantGuardFilter(tenants, rateLimiter, objectMapper), TenantContextFilter.class);
         return http.build();
     }
 }

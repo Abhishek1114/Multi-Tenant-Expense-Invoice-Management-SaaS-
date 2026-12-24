@@ -1,5 +1,6 @@
 package com.yourapp.expenseinvoice.document;
 
+import com.yourapp.expenseinvoice.billing.QuotaService;
 import java.io.IOException;
 import java.util.Base64;
 
@@ -24,6 +25,7 @@ public class BrandingService {
 
     private final TenantBrandingRepository repository;
     private final TenantRepository tenants;
+    private final QuotaService quota;
 
     @Transactional(readOnly = true)
     public Branding current() {
@@ -56,6 +58,7 @@ public class BrandingService {
             throw new BusinessRuleException("Logo could not be read");
         }
         TenantBranding b = repository.findCurrent().orElseGet(TenantBranding::new);
+        quota.checkStorage(bytes.length, b.getLogo() == null ? 0 : b.getLogo().length);
         b.setLogo(bytes);
         b.setLogoContentType(detectType(bytes));
         repository.save(b);

@@ -1,6 +1,11 @@
 # Test overrides only; everything else comes from application.yml.
 # The datasource is injected by Testcontainers (see AbstractIntegrationTest).
 spring:
+  datasource:
+    hikari:               # many cached test contexts share one PostgreSQL (100 connections)
+      maximum-pool-size: 6
+      minimum-idle: 0
+      idle-timeout: 10000
   flyway:
     locations: classpath:db/migration,classpath:db/test-migration
 
@@ -10,6 +15,8 @@ app:
     enabled: false
   mail:
     immediate: false
+  rate-limit:
+    enabled: false      # switched on only by the rate limit test
 
 management:
   endpoint:

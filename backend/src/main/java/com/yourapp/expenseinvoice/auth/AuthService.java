@@ -1,5 +1,6 @@
 package com.yourapp.expenseinvoice.auth;
 
+import com.yourapp.expenseinvoice.tenant.TenantSuspendedException;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 
@@ -43,8 +44,10 @@ public class AuthService {
         if (tenantRepository.existsBySubdomain(req.subdomain())) {
             throw new ConflictException("Subdomain already taken: " + req.subdomain());
         }
-        Plan plan = planRepository.findByName(req.planName() == null ? "FREE" : req.planName())
-            .orElseThrow(() -> new BusinessRuleException("Unknown plan: " + req.planName()));
+        if (req.planName() != null && !"FREE".equals(req.planName())) {
+            throw new BusinessRuleException("New accounts start on FREE; upgrade with PUT /billing/plan");
+        }
+        Plan plan = planRepository.findByName("FREE").orElseThrow();
 
         // tx 1: the tenant row (global entity, no tenant context needed)
         Tenant tenant = tx.execute(status -> {
@@ -70,14 +73,15 @@ public class AuthService {
     public TokenResponse login(LoginRequest req) {
         Tenant tenant = tenantRepository.findBySubdomain(req.subdomain())
             .orElseThrow(InvalidCredentialsException::new);
-        if (tenant.getStatus() != TenantStatus.ACTIVE) {
-            throw new BusinessRuleException("Tenant is not active");
-        }
         AppUser user = TenantContext.callAs(tenant.getId(),
                 () -> appUserRepository.findByEmail(req.email()))
             .orElseThrow(InvalidCredentialsException::new);
         if (!user.isEnabled() || !passwordEncoder.matches(req.password(), user.getPasswordHash())) {
             throw new InvalidCredentialsException();
+        }
+        // Checked after the password, so only a real user learns that the account is suspended.
+        if (tenant.getStatus() != TenantStatus.ACTIVE) {
+            throw new TenantSuspendedException();
         }
         return issueTokens(user);
     }
@@ -98,6 +102,10 @@ public class AuthService {
             .orElseThrow(InvalidCredentialsException::new);
         if (!user.isEnabled()) {
             throw new InvalidCredentialsException();
+        }
+        if (tenantRepository.findById(tenantId).orElseThrow(InvalidCredentialsException::new)
+                .getStatus() != TenantStatus.ACTIVE) {
+            throw new TenantSuspendedException();
         }
         return issueTokens(user);
     }

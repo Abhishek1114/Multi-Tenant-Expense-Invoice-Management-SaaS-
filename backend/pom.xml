@@ -100,6 +100,17 @@
       <version>6.10.0</version>
     </dependency>
 
+    <!-- Phase 7: per-tenant rate limiting (lettuce version comes from Spring Boot) -->
+    <dependency>
+      <groupId>com.bucket4j</groupId>
+      <artifactId>bucket4j_jdk17-lettuce</artifactId>
+      <version>8.14.0</version>
+    </dependency>
+    <dependency>
+      <groupId>io.lettuce</groupId>
+      <artifactId>lettuce-core</artifactId>
+    </dependency>
+
     <!-- OpenAPI / Swagger UI -->
     <dependency>
       <groupId>org.springdoc</groupId>
