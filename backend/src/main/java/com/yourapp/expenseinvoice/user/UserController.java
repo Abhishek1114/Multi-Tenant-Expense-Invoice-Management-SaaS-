@@ -1,5 +1,9 @@
 package com.yourapp.expenseinvoice.user;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -25,8 +29,8 @@ public class UserController {
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','FINANCE','MANAGER')")
-    public List<UserResponse> list() {
-        return userService.listUsers();
+    public PagedModel<UserResponse> list(@PageableDefault(size = 20, sort = "email") Pageable pageable) {
+        return userService.listUsers(pageable);
     }
 
     @PostMapping

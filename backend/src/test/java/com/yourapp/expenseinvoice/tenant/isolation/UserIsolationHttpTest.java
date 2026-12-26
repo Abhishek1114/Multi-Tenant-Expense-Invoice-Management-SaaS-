@@ -58,7 +58,7 @@ class UserIsolationHttpTest extends AbstractIsolationTest {
     void patchingAnotherTenantsUserByValidIdReturns404() throws Exception {
         Registered a = register();
         Registered b = register();
-        String bUserId = JsonPath.read(usersJson(b.accessToken()), "$[0].id");
+        String bUserId = JsonPath.read(usersJson(b.accessToken()), "$.content[0].id");
 
         mvc.perform(patch("/users/" + bUserId)
                 .header("Authorization", "Bearer " + a.accessToken())

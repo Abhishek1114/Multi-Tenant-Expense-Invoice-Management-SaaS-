@@ -1,0 +1,76 @@
+services:
+  app:
+    build: ./backend
+    container_name: expense-saas-app
+    mem_limit: 512m
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/expense_saas
+      DB_USERNAME: expense_saas
+      DB_PASSWORD: ${DB_PASSWORD:?set it in .env}
+      JWT_SECRET: ${JWT_SECRET:?set it in .env}
+      REDIS_URL: redis://redis:6379
+      MAIL_HOST: mailhog
+      MAIL_PORT: "1025"
+      PLATFORM_API_KEY: ${PLATFORM_API_KEY:-}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      SEED_ENABLED: ${SEED_ENABLED:-false}
+      SEED_PASSWORD: ${SEED_PASSWORD:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+      FORWARD_HEADERS: none
+    volumes:
+      - receipt-data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailhog:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: expense-saas-postgres
+    environment:
+      POSTGRES_DB: expense_saas
+      POSTGRES_USER: expense_saas
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set it in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U expense_saas -d expense_saas"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: expense-saas-redis
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    container_name: expense-saas-mailhog
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  postgres-data:
+  receipt-data:

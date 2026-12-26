@@ -4,18 +4,31 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+      minimum-idle: 1
 
 management:
   endpoint:
     health:
       show-details: never
 
+server:
+  # Read the client address and scheme from the reverse proxy's X-Forwarded-* headers.
+  forward-headers-strategy: ${FORWARD_HEADERS:native}
+  tomcat:
+    threads:
+      max: ${HTTP_MAX_THREADS:50}
+
 springdoc:
   api-docs:
-    enabled: false
+    enabled: ${SWAGGER_ENABLED:false}
   swagger-ui:
-    enabled: false
+    enabled: ${SWAGGER_ENABLED:false}
 
 logging:
+  structured:
+    format:
+      console: logstash    # one JSON object per line, MDC fields included
   level:
     root: INFO

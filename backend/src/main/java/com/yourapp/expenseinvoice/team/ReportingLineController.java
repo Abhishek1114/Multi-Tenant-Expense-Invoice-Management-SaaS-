@@ -1,5 +1,9 @@
 package com.yourapp.expenseinvoice.team;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -24,8 +28,9 @@ public class ReportingLineController {
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','FINANCE')")
-    public List<LineResponse> list() {
-        return service.list().stream().map(l -> new LineResponse(l.getEmployeeId(), l.getManagerId())).toList();
+    public PagedModel<LineResponse> list(@PageableDefault(size = 20, sort = "employeeId") Pageable pageable) {
+        return new PagedModel<>(service.list(pageable)
+                .map(l -> new LineResponse(l.getEmployeeId(), l.getManagerId())));
     }
 
     @PutMapping("/{employeeId}")

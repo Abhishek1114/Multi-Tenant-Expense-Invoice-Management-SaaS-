@@ -2,8 +2,3 @@ target/
 data/
 .env
 *.log
-.classpath
-.project
-.settings/
-.idea/
-*.zip

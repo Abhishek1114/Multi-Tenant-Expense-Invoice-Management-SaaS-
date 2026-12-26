@@ -1,5 +1,10 @@
 package com.yourapp.expenseinvoice.user;
 
+import com.yourapp.expenseinvoice.auth.RefreshTokenService;
+import com.yourapp.expenseinvoice.common.exception.BusinessRuleException;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PagedModel;
+
 import com.yourapp.expenseinvoice.billing.QuotaService;
 import java.util.List;
 import java.util.UUID;
@@ -22,9 +27,11 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final CurrentUserProvider currentUser;
     private final QuotaService quota;
+    private final RefreshTokenService refreshTokens;
 
-    public List<UserResponse> listUsers() {
-    	return appUserRepository.findAll().stream().map(this::toResponse).toList();
+    @Transactional(readOnly = true)
+    public PagedModel<UserResponse> listUsers(Pageable pageable) {
+        return new PagedModel<>(appUserRepository.findAll(pageable).map(this::toResponse));
     }
 
     @Transactional
@@ -47,6 +54,14 @@ public class UserService {
     public UserResponse updateUser(UUID id, UpdateUserRequest req) {
     	AppUser user = appUserRepository.findById(id)
     	        .orElseThrow(() -> new ResourceNotFoundException("User", id));
+        boolean removesAdmin = user.getRole() == Role.ADMIN && user.isEnabled()
+                && ((req.role() != null && req.role() != Role.ADMIN) || Boolean.FALSE.equals(req.enabled()));
+        if (removesAdmin) {
+            quota.lockTenant(); // two admins disabling each other must not both pass
+            if (appUserRepository.countByRoleAndEnabledTrue(Role.ADMIN) <= 1) {
+                throw new BusinessRuleException("The last active admin cannot be disabled or demoted");
+            }
+        }
         if (req.role() != null) {
             user.setRole(req.role());
         }
@@ -55,6 +70,9 @@ public class UserService {
                 quota.checkNewUser();
             }
             user.setEnabled(req.enabled());
+            if (!req.enabled()) {
+                refreshTokens.revokeAllForUser(id);
+            }
         }
         return toResponse(appUserRepository.save(user));
     }

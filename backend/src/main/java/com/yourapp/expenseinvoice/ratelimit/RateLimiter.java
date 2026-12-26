@@ -49,11 +49,22 @@ public class RateLimiter {
         if (!props.enabled() || System.currentTimeMillis() < skipUntil) {
             return Optional.empty();
         }
-        int limit = props.limitFor(plan);
+        return consume("rate:" + tenantId, props.limitFor(plan));
+    }
+
+    public boolean enabled() {
+        return props.enabled();
+    }
+
+    /** Same bucket logic for any key; empty when switched off or Redis is down. */
+    public Optional<Decision> consume(String key, int limit) {
+        if (!props.enabled() || System.currentTimeMillis() < skipUntil) {
+            return Optional.empty();
+        }
         try {
             // The limit is part of the key, so a plan change starts a fresh bucket.
             ConsumptionProbe probe = buckets().builder()
-                    .build("rate:" + tenantId + ":" + limit, () -> BucketConfiguration.builder()
+                    .build(key + ":" + limit, () -> BucketConfiguration.builder()
                             .addLimit(l -> l.capacity(limit).refillGreedy(limit, Duration.ofMinutes(1)))
                             .build())
                     .tryConsumeAndReturnRemaining(1);

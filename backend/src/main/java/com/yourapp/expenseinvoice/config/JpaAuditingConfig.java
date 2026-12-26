@@ -1,5 +1,8 @@
 package com.yourapp.expenseinvoice.config;
 
+import com.yourapp.expenseinvoice.auth.CurrentUser;
+import org.springframework.security.core.context.SecurityContextHolder;
+
 import java.util.Optional;
 import java.util.UUID;
 
@@ -19,6 +22,11 @@ public class JpaAuditingConfig {
 
     @Bean
     public AuditorAware<UUID> auditorProvider() {
-        return Optional::empty; // TODO Phase 1: current user id from JWT
+        return () -> {
+            var auth = SecurityContextHolder.getContext().getAuthentication();
+            return auth != null && auth.getPrincipal() instanceof CurrentUser user
+                    ? Optional.of(user.userId())
+                    : Optional.empty(); // jobs, registration, seeding
+        };
     }
 }

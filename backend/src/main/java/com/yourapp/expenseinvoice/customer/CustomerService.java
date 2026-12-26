@@ -1,5 +1,8 @@
 package com.yourapp.expenseinvoice.customer;
 
+import com.yourapp.expenseinvoice.invoice.recurring.RecurringInvoiceRepository;
+import java.time.Instant;
+
 import com.yourapp.expenseinvoice.common.exception.BusinessRuleException;
 import com.yourapp.expenseinvoice.common.exception.ResourceNotFoundException;
 import com.yourapp.expenseinvoice.customer.dto.CustomerRequest;
@@ -20,6 +23,7 @@ public class CustomerService {
 
     private final CustomerRepository customers;
     private final InvoiceRepository invoices;
+    private final RecurringInvoiceRepository recurring;
     private final CustomerMapper mapper;
 
     @Transactional
@@ -51,7 +55,10 @@ public class CustomerService {
         if (invoices.existsByCustomer_Id(id)) {
             throw new BusinessRuleException("Customer has invoices and cannot be deleted");
         }
-        customers.delete(c);
+        if (recurring.existsByCustomerId(id)) {
+            throw new BusinessRuleException("Customer has recurring invoices; delete them first");
+        }
+        c.setDeletedAt(Instant.now());
     }
 
     private Customer find(UUID id) {

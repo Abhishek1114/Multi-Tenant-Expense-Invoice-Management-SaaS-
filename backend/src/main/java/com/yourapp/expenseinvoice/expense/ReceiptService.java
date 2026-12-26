@@ -1,5 +1,9 @@
 package com.yourapp.expenseinvoice.expense;
 
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
 import com.yourapp.expenseinvoice.common.exception.BusinessRuleException;
 import com.yourapp.expenseinvoice.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +18,7 @@ import java.util.UUID;
 
 /** Validates (size, declared type, real file signature) and stores receipts under tenant/expense scoped keys. */
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class ReceiptService {
 
@@ -40,6 +45,7 @@ public class ReceiptService {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+        onRollback(key); // do not leave an orphan file if the database change fails
         return new Stored(key, sanitize(file.getOriginalFilename()), detected, file.getSize());
     }
 
@@ -47,8 +53,43 @@ public class ReceiptService {
         return storage.load(key);
     }
 
+    /** Inside a transaction the file is removed only after commit, so a rollback keeps it. */
     public void delete(String key) {
-        if (key != null) storage.delete(key);
+        if (key == null) {
+            return;
+        }
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            storage.delete(key);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                deleteQuietly(key);
+            }
+        });
+    }
+
+    private void onRollback(String key) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_ROLLED_BACK) {
+                    deleteQuietly(key);
+                }
+            }
+        });
+    }
+
+    private void deleteQuietly(String key) {
+        try {
+            storage.delete(key);
+        } catch (RuntimeException e) {
+            log.warn("Could not delete receipt file {}", key, e);
+        }
     }
 
     /** Real type from the first bytes, so a renamed .exe sent with a PDF content type is rejected. */

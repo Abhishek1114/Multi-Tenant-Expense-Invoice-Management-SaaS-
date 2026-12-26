@@ -1,5 +1,7 @@
 package com.yourapp.expenseinvoice.document;
 
+import com.openhtmltopdf.outputdevice.helper.BaseRendererBuilder;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.List;
@@ -57,6 +59,8 @@ public class InvoicePdfService {
 
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             PdfRendererBuilder builder = new PdfRendererBuilder();
+            font(builder, "NotoSans-Regular.ttf", 400);
+            font(builder, "NotoSans-Bold.ttf", 700);
             builder.withHtmlContent(html, null);
             builder.toStream(out);
             builder.run();
@@ -64,6 +68,11 @@ public class InvoicePdfService {
         } catch (IOException e) {
             throw new IllegalStateException("PDF generation failed for " + i.getNumber(), e);
         }
+    }
+
+    private static void font(PdfRendererBuilder builder, String file, int weight) {
+        builder.useFont(() -> InvoicePdfService.class.getResourceAsStream("/fonts/" + file),
+                "Noto Sans", weight, BaseRendererBuilder.FontStyle.NORMAL, true);
     }
 
     private static String money(java.math.BigDecimal v) {

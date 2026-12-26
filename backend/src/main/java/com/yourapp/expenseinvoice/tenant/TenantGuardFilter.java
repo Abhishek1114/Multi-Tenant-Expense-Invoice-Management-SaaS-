@@ -1,5 +1,9 @@
 package com.yourapp.expenseinvoice.tenant;
 
+import com.yourapp.expenseinvoice.auth.JwtAuthenticationFilter;
+import com.yourapp.expenseinvoice.team.UserDirectory;
+import io.micrometer.core.instrument.MeterRegistry;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yourapp.expenseinvoice.auth.CurrentUser;
 import com.yourapp.expenseinvoice.ratelimit.RateLimiter;
@@ -27,7 +31,13 @@ public class TenantGuardFilter extends OncePerRequestFilter {
     private final RateLimiter limiter;
     private final ObjectMapper json;
 
-    public TenantGuardFilter(TenantRepository tenants, RateLimiter limiter, ObjectMapper json) {
+    private final UserDirectory users;
+    private final MeterRegistry metrics;
+
+    public TenantGuardFilter(TenantRepository tenants, RateLimiter limiter, ObjectMapper json,
+                             UserDirectory users, MeterRegistry metrics) {
+        this.users = users;
+        this.metrics = metrics;
         this.tenants = tenants;
         this.limiter = limiter;
         this.json = json;
@@ -51,11 +61,25 @@ public class TenantGuardFilter extends OncePerRequestFilter {
                     reject(response, HttpStatus.FORBIDDEN, "TENANT_SUSPENDED", "This account is suspended");
                     return;
                 }
+                // The token is up to 15 minutes old; the database has the current state of the user.
+                if (request.getAttribute(JwtAuthenticationFilter.JWT_AUTHENTICATED) != null) {
+                    UserDirectory.UserInfo info = users.find(user.userId()).orElse(null);
+                    if (info == null || !info.enabled()) {
+                        reject(response, HttpStatus.UNAUTHORIZED, "ACCOUNT_DISABLED", "This user is disabled");
+                        return;
+                    }
+                    if (!info.role().name().equals(user.role())) {
+                        reject(response, HttpStatus.UNAUTHORIZED, "TOKEN_OUTDATED",
+                                "Your role changed; refresh the token");
+                        return;
+                    }
+                }
                 RateLimiter.Decision decision = limiter.tryConsume(user.tenantId(), gate.planName()).orElse(null);
                 if (decision != null) {
                     response.setHeader("X-RateLimit-Limit", String.valueOf(decision.limit()));
                     response.setHeader("X-RateLimit-Remaining", String.valueOf(decision.remaining()));
                     if (!decision.allowed()) {
+                        metrics.counter("app.tenant.rate_limited", "tenant", user.tenantId().toString()).increment();
                         response.setHeader("Retry-After", String.valueOf(decision.retryAfterSeconds()));
                         reject(response, HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED",
                                 "Too many requests, retry later");

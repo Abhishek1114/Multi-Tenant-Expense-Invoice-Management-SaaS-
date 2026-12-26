@@ -1,5 +1,8 @@
 package com.yourapp.expenseinvoice.team;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 import com.yourapp.expenseinvoice.common.exception.BusinessRuleException;
 import com.yourapp.expenseinvoice.common.exception.ResourceNotFoundException;
 import com.yourapp.expenseinvoice.user.Role;
@@ -48,8 +51,8 @@ public class ReportingLineService {
     }
 
     @Transactional(readOnly = true)
-    public List<ReportingLine> list() {
-        return lines.findAllByOrderByEmployeeIdAsc();
+    public Page<ReportingLine> list(Pageable pageable) {
+        return lines.findAll(pageable);
     }
 
     /** Walk up from the proposed manager: reaching the employee would create a loop. */

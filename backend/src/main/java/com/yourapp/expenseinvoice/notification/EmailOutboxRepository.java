@@ -1,5 +1,7 @@
 package com.yourapp.expenseinvoice.notification;
 
+import org.springframework.data.domain.Page;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -13,6 +15,8 @@ import org.springframework.data.repository.query.Param;
 public interface EmailOutboxRepository extends JpaRepository<EmailOutbox, UUID> {
 
     boolean existsByDedupeKey(String dedupeKey);
+
+    Page<EmailOutbox> findByStatus(EmailStatus status, Pageable page);
 
     @Query("""
             select e.id from EmailOutbox e

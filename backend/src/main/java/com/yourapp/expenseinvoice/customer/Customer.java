@@ -1,5 +1,8 @@
 package com.yourapp.expenseinvoice.customer;
 
+import org.hibernate.annotations.SQLRestriction;
+import java.time.Instant;
+
 import com.yourapp.expenseinvoice.common.entity.TenantAwareEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,6 +12,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
+@SQLRestriction("deleted_at is null")
 @Table(name = "customer")
 @Getter
 @Setter
@@ -26,4 +30,7 @@ public class Customer extends TenantAwareEntity {
 
     @Column(name = "tax_id", length = 64)
     private String taxId;
+
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
 }

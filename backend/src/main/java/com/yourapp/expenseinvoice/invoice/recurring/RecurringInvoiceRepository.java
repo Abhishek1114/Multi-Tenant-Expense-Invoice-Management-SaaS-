@@ -17,6 +17,8 @@ public interface RecurringInvoiceRepository extends JpaRepository<RecurringInvoi
     @Query("select r.id from RecurringInvoice r where r.active = true and r.nextRunDate <= :today")
     List<UUID> findDueIds(@Param("today") LocalDate today);
 
+    boolean existsByCustomerId(UUID customerId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from RecurringInvoice r where r.id = :id")
     Optional<RecurringInvoice> findByIdForUpdate(@Param("id") UUID id);

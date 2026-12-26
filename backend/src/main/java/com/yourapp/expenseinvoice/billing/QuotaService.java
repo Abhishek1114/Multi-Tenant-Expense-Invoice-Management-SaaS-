@@ -66,6 +66,13 @@ public class QuotaService {
         }
     }
 
+    /** Serialises changes that must see each other (held until commit). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockTenant() {
+        jdbc.queryForObject("select id from tenant where id = ? for no key update", UUID.class,
+                TenantContext.require());
+    }
+
     public Limits limits(UUID tenant) {
         return jdbc.queryForObject("""
                 select p.name, p.max_users, p.max_invoices_per_month, p.max_storage_mb

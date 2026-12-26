@@ -1,0 +1,13 @@
+@import "tailwindcss";
+@theme {
+  --font-sans: "IBM Plex Sans Variable", system-ui, sans-serif;
+  --color-background: #f5f7f8;
+  --color-foreground: #17232e;
+  --color-card: #ffffff;
+  --color-primary: #175c4c;
+  --color-primary-foreground: #ffffff;
+  --color-muted-foreground: #586875;
+  --color-border: #cdd6dc;
+  --color-destructive: #a82a2a;
+}
+body { @apply bg-background text-foreground font-sans antialiased; }

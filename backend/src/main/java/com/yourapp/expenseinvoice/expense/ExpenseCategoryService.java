@@ -1,5 +1,7 @@
 package com.yourapp.expenseinvoice.expense;
 
+import java.time.Instant;
+
 import com.yourapp.expenseinvoice.common.exception.BusinessRuleException;
 import com.yourapp.expenseinvoice.common.exception.ConflictException;
 import com.yourapp.expenseinvoice.common.exception.ResourceNotFoundException;
@@ -56,7 +58,7 @@ public class ExpenseCategoryService {
         if (expenses.existsByCategory_Id(id)) {
             throw new BusinessRuleException("Category is used by expenses; deactivate it instead");
         }
-        categories.delete(c);
+        c.setDeletedAt(Instant.now());
     }
 
     private ExpenseCategory find(UUID id) {

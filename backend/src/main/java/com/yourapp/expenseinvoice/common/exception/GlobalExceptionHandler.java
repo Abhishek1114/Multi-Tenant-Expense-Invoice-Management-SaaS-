@@ -1,5 +1,10 @@
 package com.yourapp.expenseinvoice.common.exception;
 
+import io.micrometer.core.instrument.MeterRegistry;
+import com.yourapp.expenseinvoice.billing.QuotaExceededException;
+import com.yourapp.expenseinvoice.ratelimit.RateLimitedException;
+import com.yourapp.expenseinvoice.tenant.TenantContext;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +35,26 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+    private final MeterRegistry metrics;
+
+    public GlobalExceptionHandler(MeterRegistry metrics) {
+        this.metrics = metrics;
+    }
+
+    @ExceptionHandler(RateLimitedException.class)
+    public ResponseEntity<ProblemDetail> handleRateLimited(RateLimitedException ex) {
+        return ResponseEntity.status(ex.getStatus())
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+                .body(problem(ex.getStatus(), ex.getStatus().getReasonPhrase(), ex.getMessage(), ex.getCode()));
+    }
+
+    @ExceptionHandler(QuotaExceededException.class)
+    public ProblemDetail handleQuota(QuotaExceededException ex) {
+        metrics.counter("app.tenant.quota_exceeded",
+                "tenant", TenantContext.current().map(Object::toString).orElse("none")).increment();
+        return handleApiException(ex);
+    }
 
     // ---- Bean-validation on @RequestBody ----
     @Override

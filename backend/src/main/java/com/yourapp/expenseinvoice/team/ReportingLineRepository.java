@@ -8,5 +8,4 @@ import java.util.UUID;
 
 public interface ReportingLineRepository extends JpaRepository<ReportingLine, UUID> {
     Optional<ReportingLine> findByEmployeeId(UUID employeeId);
-    List<ReportingLine> findAllByOrderByEmployeeIdAsc();
 }

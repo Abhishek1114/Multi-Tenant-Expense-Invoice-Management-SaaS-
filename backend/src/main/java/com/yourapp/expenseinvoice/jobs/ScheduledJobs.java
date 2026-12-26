@@ -1,5 +1,7 @@
 package com.yourapp.expenseinvoice.jobs;
 
+import com.yourapp.expenseinvoice.auth.RefreshTokenService;
+
 import java.time.LocalDate;
 
 import javax.sql.DataSource;
@@ -34,6 +36,7 @@ public class ScheduledJobs {
     private final ReminderService reminders;
     private final RecurringInvoiceService recurring;
     private final ReportingProperties zone;
+    private final RefreshTokenService refreshTokens;
 
     @Bean
     static LockProvider lockProvider(DataSource dataSource) {
@@ -41,6 +44,12 @@ public class ScheduledJobs {
                 .withJdbcTemplate(new JdbcTemplate(dataSource))
                 .usingDbTime()
                 .build());
+    }
+
+    @Scheduled(cron = "${app.jobs.token-purge-cron:0 30 3 * * *}", zone = "${app.reporting.zone:Asia/Kolkata}")
+    @SchedulerLock(name = "refreshTokenPurge")
+    public void purgeRefreshTokens() {
+        runner.forEachActiveTenant("refreshTokenPurge", tenant -> refreshTokens.purgeExpired());
     }
 
     @Scheduled(fixedDelayString = "${app.jobs.email-delay:PT15S}")

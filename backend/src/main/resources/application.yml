@@ -4,16 +4,22 @@ spring:
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
     properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
       mail.smtp.connectiontimeout: 5000
       mail.smtp.timeout: 5000
       mail.smtp.writetimeout: 5000
+  data:
+    web:
+      pageable:
+        max-page-size: 100
   task:
     scheduling:
       pool:
         size: 3
-  profiles:
-    default: dev            # used only when no profile is set explicitly
   autoconfigure:
     exclude:
       # No generated dev password in logs; real auth arrives in Phase 1 (now done).
@@ -37,7 +43,17 @@ spring:
 app:
   reporting:
     zone: Asia/Kolkata
+  expense:
+    receipts-dir: ${RECEIPTS_DIR:./data/receipts}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}   # comma separated, e.g. http://localhost:5173
+  metrics:
+    token: ${METRICS_TOKEN:}                    # empty = /actuator/prometheus is off
+  seed:
+    enabled: ${SEED_ENABLED:false}
+    password: ${SEED_PASSWORD:}
   mail:
+    provider: ${MAIL_PROVIDER:smtp}
     from: ${MAIL_FROM:no-reply@expense-saas.local}
     immediate: true
   jobs:
@@ -45,6 +61,9 @@ app:
   rate-limit:
     enabled: true
     redis-url: ${REDIS_URL:redis://localhost:6379}
+    auth-per-ip: 10
+    refresh-per-ip: 30
+    auth-per-account: 5
     per-minute:          # requests per tenant
       FREE: 60
       PRO: 600
@@ -52,7 +71,7 @@ app:
   platform:
     api-key: ${PLATFORM_API_KEY:}   # empty = /platform endpoints are off
   jwt:
-    secret: ${JWT_SECRET:dev-only-secret-change-me-this-needs-to-be-at-least-32-bytes-long-1234567890}
+    secret: ${JWT_SECRET:}   # no default: the app refuses to start without one
     access-token-minutes: 15
     refresh-token-days: 7
 
@@ -63,7 +82,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       probes:
@@ -72,3 +91,10 @@ management:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+
+server:
+  port: ${PORT:8080}
+
+logging:
+  pattern:
+    level: "%5p [t=%X{tenantId:-} u=%X{userId:-} c=%X{correlationId:-}]"

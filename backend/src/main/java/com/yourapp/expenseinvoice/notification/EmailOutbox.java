@@ -66,6 +66,13 @@ public class EmailOutbox extends TenantAwareEntity {
         lastError = null;
     }
 
+    void retry() {
+        status = EmailStatus.PENDING;
+        attempts = 0;
+        lastError = null;
+        nextAttemptAt = Instant.now();
+    }
+
     void markCancelled() {
         status = EmailStatus.CANCELLED;
     }

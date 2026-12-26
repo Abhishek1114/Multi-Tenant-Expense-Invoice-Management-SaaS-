@@ -10,6 +10,8 @@ spring:
     locations: classpath:db/migration,classpath:db/test-migration
 
 app:
+  jwt:
+    secret: test-only-secret-0123456789-0123456789-0123456789
   # Tests call the job services directly, so nothing runs in the background.
   jobs:
     enabled: false

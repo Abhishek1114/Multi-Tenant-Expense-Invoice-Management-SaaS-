@@ -19,6 +19,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+    /** Set when the caller was authenticated by a token from this filter. */
+    public static final String JWT_AUTHENTICATED = JwtAuthenticationFilter.class.getName() + ".jwt";
+
     private final JwtService jwtService;
 
     public JwtAuthenticationFilter(JwtService jwtService) {
@@ -45,6 +48,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + currentUser.role()));
                     var authentication = new UsernamePasswordAuthenticationToken(currentUser, null, authorities);
                     SecurityContextHolder.getContext().setAuthentication(authentication);
+                    request.setAttribute(JWT_AUTHENTICATED, Boolean.TRUE);
                 }
             } catch (JwtException | IllegalArgumentException e) {
                 SecurityContextHolder.clearContext();

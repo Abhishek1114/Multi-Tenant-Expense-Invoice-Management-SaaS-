@@ -23,6 +23,9 @@ public class JwtService {
     private final long refreshTokenDays;
 
     public JwtService(JwtProperties props) {
+        if (props.getSecret() == null || props.getSecret().getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException("JWT_SECRET must be set to at least 32 characters");
+        }
         this.key = Keys.hmacShaKeyFor(props.getSecret().getBytes(StandardCharsets.UTF_8));
         this.accessTokenMinutes = props.getAccessTokenMinutes();
         this.refreshTokenDays = props.getRefreshTokenDays();
@@ -36,12 +39,17 @@ public class JwtService {
         return buildToken(user, "refresh", Instant.now().plusSeconds(refreshTokenDays * 24 * 60 * 60));
     }
 
+    public Instant refreshExpiry() {
+        return Instant.now().plusSeconds(refreshTokenDays * 24 * 60 * 60);
+    }
+
     public long accessTokenTtlSeconds() {
         return accessTokenMinutes * 60;
     }
 
     private String buildToken(AppUser user, String type, Instant expiry) {
         return Jwts.builder()
+            .id(UUID.randomUUID().toString()) // two logins in the same second must differ
             .subject(user.getId().toString())
             .claim("tenantId", user.getTenantId().toString())
             .claim("role", user.getRole().name())
