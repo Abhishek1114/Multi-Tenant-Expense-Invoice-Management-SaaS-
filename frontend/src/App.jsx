@@ -10,7 +10,13 @@ import { LoginPage, RegisterPage } from '@/features/auth/pages'
 import { ComingSoon, HomePage } from '@/features/home/pages'
 import ExpenseDetail from '@/features/expenses/ExpenseDetail'
 import ExpenseForm from '@/features/expenses/ExpenseForm'
+import CustomersPage from '@/features/customers/CustomersPage'
+import InvoiceForm from '@/features/invoices/InvoiceForm'
+import { InvoiceDetailPage, InvoicesPage, RecurringPage } from '@/features/invoices/InvoicePages'
 import { ApprovalsPage, ExpensesPage } from '@/features/expenses/ListPages'
+
+const guard = (path, element) => <RoleRoute roles={PAGES.find((p) => p.path === path).roles}>{element}</RoleRoute>
+const BUILT = ['/expenses', '/approvals', '/customers', '/invoices', '/recurring-invoices']
 
 const ComponentsPage = import.meta.env.DEV ? lazy(() => import('@/features/dev/ComponentsPage')) : null
 
@@ -30,7 +36,14 @@ export default function App() {
             <Route path="/expenses/:id" element={<ExpenseDetail />} />
             <Route path="/expenses/:id/edit" element={<ExpenseForm />} />
             <Route path="/approvals" element={<RoleRoute roles={PAGES.find((p) => p.path === '/approvals').roles}><ApprovalsPage /></RoleRoute>} />
-            {PAGES.filter((p) => !['/expenses', '/approvals'].includes(p.path)).map((p) => (
+            <Route path="/customers" element={guard('/customers', <CustomersPage />)} />
+            <Route path="/invoices" element={guard('/invoices', <InvoicesPage />)} />
+            <Route path="/invoices/new" element={guard('/invoices', <InvoiceForm />)} />
+            <Route path="/invoices/:id" element={guard('/invoices', <InvoiceDetailPage />)} />
+            <Route path="/invoices/:id/edit" element={guard('/invoices', <InvoiceForm />)} />
+            <Route path="/recurring-invoices" element={guard('/recurring-invoices', <RecurringPage />)} />
+            <Route path="/recurring-invoices/new" element={guard('/recurring-invoices', <InvoiceForm key="recurring" recurring />)} />
+            {PAGES.filter((p) => !BUILT.includes(p.path)).map((p) => (
               <Route key={p.path} path={`${p.path}/*`} element={<RoleRoute roles={p.roles}><ComingSoon title={p.label} /></RoleRoute>} />
             ))}
             {ComponentsPage && <Route path="/dev/components" element={<Suspense fallback={<Loading />}><ComponentsPage /></Suspense>} />}
