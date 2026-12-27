@@ -28,6 +28,7 @@ export function AuthForm({ title, fields, submitLabel, onSubmit, footer }) {
             {errors[name] && <span className="mt-1 block text-destructive">{errors[name].message}</span>}
           </label>
         ))}
+        {isSubmitting && <p role="status" className="text-sm text-muted-foreground">Please wait. A sleeping server can take about a minute to wake.</p>}
         {errors.root && <p role="alert" className="text-sm text-destructive">{errors.root.message}</p>}
         <Button type="submit" className="w-full" disabled={isSubmitting}>{submitLabel}</Button>
       </form>

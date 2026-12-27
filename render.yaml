@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: expense-saas-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /actuator/health
+    envVars:
+      - { key: SPRING_PROFILES_ACTIVE, value: prod }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: DB_URL, sync: false }
+      - { key: DB_USERNAME, sync: false }
+      - { key: DB_PASSWORD, sync: false }
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: expense-saas-redis, property: connectionString }
+      - { key: CORS_ALLOWED_ORIGINS, sync: false }
+      - { key: CLIENT_IP_HEADER, value: CF-Connecting-IP }
+      - { key: RECEIPT_STORAGE, value: supabase }
+      - { key: SUPABASE_URL, sync: false }
+      - { key: SUPABASE_KEY, sync: false }
+      - { key: SUPABASE_BUCKET, value: receipts }
+      - { key: MAIL_PROVIDER, value: brevo }
+      - { key: MAIL_FROM, sync: false }
+      - { key: BREVO_API_KEY, sync: false }
+      - { key: SEED_ENABLED, sync: false }
+      - { key: SEED_PASSWORD, sync: false }
+  - type: keyvalue
+    name: expense-saas-redis
+    plan: free
+    region: singapore
+    ipAllowList: []

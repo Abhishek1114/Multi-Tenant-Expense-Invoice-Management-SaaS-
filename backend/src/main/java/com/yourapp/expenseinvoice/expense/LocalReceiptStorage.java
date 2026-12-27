@@ -14,6 +14,8 @@ import java.nio.file.StandardCopyOption;
 
 /** Local-disk implementation. A MinIO/S3 implementation can replace it behind the same interface. */
 @Component
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
+        name = "RECEIPT_STORAGE", havingValue = "local", matchIfMissing = true)
 public class LocalReceiptStorage implements ReceiptStorage {
 
     private final Path root;
