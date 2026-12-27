@@ -1,0 +1,9 @@
+<settings>
+  <mirrors>
+    <mirror>
+      <id>gcs-central</id>
+      <mirrorOf>central</mirrorOf>
+      <url>https://maven-central-asia.storage-download.googleapis.com/maven2/</url>
+    </mirror>
+  </mirrors>
+</settings>
