@@ -16,8 +16,9 @@ import { InvoiceDetailPage, InvoicesPage, RecurringPage } from '@/features/invoi
 import { ApprovalsPage, ExpensesPage } from '@/features/expenses/ListPages'
 
 const guard = (path, element) => <RoleRoute roles={PAGES.find((p) => p.path === path).roles}>{element}</RoleRoute>
-const BUILT = ['/expenses', '/approvals', '/customers', '/invoices', '/recurring-invoices']
+const BUILT = ['/expenses', '/approvals', '/customers', '/invoices', '/recurring-invoices', '/reports']
 
+const ReportsPage = lazy(() => import('@/features/reports/ReportsPage'))
 const ComponentsPage = import.meta.env.DEV ? lazy(() => import('@/features/dev/ComponentsPage')) : null
 
 export default function App() {
@@ -43,6 +44,7 @@ export default function App() {
             <Route path="/invoices/:id/edit" element={guard('/invoices', <InvoiceForm />)} />
             <Route path="/recurring-invoices" element={guard('/recurring-invoices', <RecurringPage />)} />
             <Route path="/recurring-invoices/new" element={guard('/recurring-invoices', <InvoiceForm key="recurring" recurring />)} />
+            <Route path="/reports" element={guard('/reports', <Suspense fallback={<Loading />}><ReportsPage /></Suspense>)} />
             {PAGES.filter((p) => !BUILT.includes(p.path)).map((p) => (
               <Route key={p.path} path={`${p.path}/*`} element={<RoleRoute roles={p.roles}><ComingSoon title={p.label} /></RoleRoute>} />
             ))}
